@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#143d38">
+  <meta name="description" content="武汉出发成都三天两晚公共交通攻略：12月18日三星堆、19日都江堰、20日武侯祠与为你钟情咖啡馆。含天气、直通车与城际比选、可编辑时间表、地图和PDF导出。">
+  <title>成都三日｜古蜀、江水与一首老歌</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css?v=20261214-1">
+</head>
+<body>
+  <a class="skip" href="#itinerary">跳到每日行程</a>
+  <div class="shell">
+    <header class="masthead"><a href="../">下一程 · 旅行手记</a><span>武汉出发 / 一个人的冬日旅行</span><a href="../national-day-2026/">国庆原版</a></header>
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy"><p class="eyebrow">CHENGDU · 18—20 DECEMBER 2026</p><h1 id="page-title">去成都，<br>把时间留给喜欢。</h1><p class="hero-sub">看古蜀的青铜，走岷江边的路，<br>再坐下来，听一首熟悉的老歌。</p><div class="hero-tags"><span>3天2晚</span><span>公共交通</span><span>三星堆 · 都江堰 · 武侯祠</span></div><a class="hero-button" href="#itinerary">查看三天行程</a></div>
+        <div class="hero-art"><img src="./cover.svg" alt="青铜面具、南桥与冬日山水的原创插画"><p>古蜀 / 岷江 / 城市漫步</p></div>
+        <div class="hero-bottom"><span>12.18 <b>雨天看展</b></span><span>12.19 <b>沿江而行</b></span><span>12.20 <b>红墙与老歌</b></span></div>
+      </section>
+
+      <section class="confirmed" aria-label="已确定的交通与住宿">
+        <article><span class="small-label">已订去程 · 12月17日</span><strong>22:00 汉口 <span>—</span> 07:55 成都东 <small>次日</small></strong><p>D49 · 夜宿列车，18日开始游玩</p></article>
+        <article><span class="small-label">已订住宿 · 18日—20日</span><strong>天府广场附近 · 你好酒店</strong><p>同一家住两晚 · 共463元 · 早到与退房后寄存待确认</p></article>
+        <article><span class="small-label">已订返程 · 12月20日</span><strong>21:50 天府T2 <span>—</span> 23:50 武汉T3</strong><p>MU2612 · 目标19:30前到机场出发层</p></article>
+      </section>
+
+      <nav class="nav" aria-label="页面导航"><a href="#weather">天气与日期</a><a href="#itinerary">每日时间表</a><a href="#transport">交通怎么选</a><a href="#bookings">预约清单</a><a href="#budget">费用</a></nav>
+
+      <section id="weather" class="section"><div class="section-heading"><div><p class="eyebrow dark">WEATHER & ROUTE</p><h2>把阴雨留给室内，把晴天留给街头。</h2></div><span class="date-label">预报核对于 2026.12.14</span></div><div id="weather-cards" class="weather-grid"></div><p class="footnote">这是12月14日的预报快照，不会自动更新。19日小雨转多云不代表保证下午无雨；17日晚再点来源复核。20日留在市区，方便取行李和赶飞机。</p></section>
+
+      <section id="itinerary" class="section"><div class="section-heading"><div><p class="eyebrow dark">YOUR THREE DAYS</p><h2>时间表可以改，喜欢的地方多待一会儿。</h2></div><span id="save-status" role="status" aria-live="polite">正在读取计划</span></div>
+        <div class="toolbar"><button id="edit-toggle" aria-pressed="false">编辑时间表</button><button id="print-plan">打印 / 保存PDF</button><button id="export-plan">导出备份</button><button id="import-plan">导入备份</button><button id="reset-plan" class="quiet">恢复初始计划</button><input id="import-file" type="file" accept="application/json,.json" hidden></div>
+        <p class="editor-note">改出发时间、路程或停留，后续抵达会自动顺延。所示均为计划时间；城际和直通车必须按买到的班次调整。修改仅保存在当前浏览器，导出可跨设备备份。</p>
+        <div id="message" role="status" aria-live="polite" hidden></div>
+        <nav class="day-nav" aria-label="选择游玩日期"><a href="#d18">12/18 三星堆</a><a href="#d19">12/19 都江堰</a><a href="#d20">12/20 武侯祠与市区</a></nav>
+        <div id="days" class="days"></div>
+      </section>
+
+      <section id="transport" class="section"><div class="section-heading"><div><p class="eyebrow dark">LESS TIME, LESS COST</p><h2>比较总路程，不只比较车上那几十分钟。</h2></div></div><p class="section-intro">从你已订的天府广场酒店出发，默认选择：三星堆直通车、都江堰地铁＋城际、机场地铁。时间均按单程门到门规划估算，包含步行、候车与换乘；参考票价不等于已购报价。</p><div id="transport-cards"></div><div class="inline-note"><strong>“景交车”分两种：</strong>市区到景点的旅游直通车，用来减少换乘；景区内部观光车，用来省脚力。都江堰内部车非必买，现场看天气、体力和排队情况，预留10—20元，不为了坐车反复绕路。</div></section>
+
+      <section id="bookings" class="section"><div class="section-heading"><div><p class="eyebrow dark">BEFORE YOU GO</p><h2>先把票买顺，出门少操心。</h2></div><span id="check-count" class="date-label"></span></div><p class="footnote">复选框是你自己做的确认记录，勾选不会购票，也不代表平台已核验订单。</p><div id="booking-list" class="booking-grid"></div></section>
+
+      <section id="budget" class="section"><div class="section-heading"><div><p class="eyebrow dark">TRAVEL BUDGET</p><h2>一个人的费用，清清楚楚。</h2></div><label class="ticket-select">景区票价口径<select id="ticket-type"><option value="adult">成人票</option><option value="student">符合资格的学生票</option></select></label></div><div id="budget-content"></div><p class="footnote">学生票按三星堆36元、都江堰40元、武侯祠25元规划，各馆资格分别核验；铁路学生票不代表景区一定适用，研究生不默认享受本科及以下优惠。预算不含武汉两端接驳、购物和临时打车。</p></section>
+
+      <details class="sources"><summary>信息来源与核对范围</summary><p>天气、开放时间和报价参考核对于2026年12月14日。未登录票务平台，未查询具体日期余票，未代购。咖啡馆资料来自平台，出发前再确认；公交与城际班次、价格、站点以当天运营与购票凭证为准。</p><ul id="source-list"></ul></details>
+    </main>
+    <footer><span>成都三日 · 下一程</span><a href="../">旅行计划器</a><a href="../national-day-2026/">国庆独立存档</a><span>计划时间均为北京时间</span></footer>
+  </div>
+  <script src="./data.js?v=20261214-1"></script>
+  <script src="./app.js?v=20261214-1"></script>
+</body>
+</html>

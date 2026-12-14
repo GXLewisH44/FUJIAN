@@ -1,0 +1,220 @@
+/* 所有修改都独立保存在成都页面，不写入国庆或通用计划器的数据。 */
+(() => {
+  'use strict';
+  const DATA = window.CHENGDU_TRIP;
+  const KEY = 'chengdu-public-transit-2026-v1';
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const fresh = () => ({ version: 1, starts: {}, stops: {}, checks: {}, ticket: 'adult' });
+  const timeValid = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value || '');
+  const minutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
+  const hm = value => `${String(Math.floor((value % 1440) / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+  const duration = value => value >= 60 ? `${Math.floor(value / 60)}小时${value % 60 ? `${value % 60}分` : ''}` : `${value}分钟`;
+  const departLabel = stop => stop.id === 'airport20' ? '21:50航班起飞（固定）' : `${hm(stop.depart)}离开${stop.depart >= 1440 ? '（跨日）' : ''}`;
+  const icons = {
+    rain: '<path d="M7 22H6a5 5 0 0 1-.6-10A8 8 0 0 1 21 10a6 6 0 0 1 4 11h-2M10 25l-2 5m9-5-2 5m9-5-2 5"/>',
+    cloud: '<path d="M9 26H7a6 6 0 0 1-.8-12A9 9 0 0 1 23 12a7 7 0 0 1 3 14H9Z"/><path d="M24 5V2m7 6 2-2M15 7l-2-2"/>',
+    sun: '<circle cx="18" cy="18" r="7"/><path d="M18 2v4m0 24v4M2 18h4m24 0h4M6.7 6.7l2.8 2.8m17 17 2.8 2.8m0-22.6-2.8 2.8m-17 17-2.8 2.8"/>'
+  };
+  let state = fresh();
+  let storageOK = true;
+  let editing = false;
+  let startupMessage = '';
+
+  function validate(raw) {
+    if (!raw || typeof raw !== 'object' || raw.version !== 1) throw new Error('这不是当前成都攻略的有效备份。');
+    const out = fresh();
+    out.ticket = raw.ticket === 'student' ? 'student' : 'adult';
+    DATA.days.forEach(day => {
+      if (timeValid(raw.starts?.[day.id])) out.starts[day.id] = raw.starts[day.id];
+      day.stops.forEach(stop => {
+        const edit = raw.stops?.[stop.id];
+        if (!edit || typeof edit !== 'object') return;
+        const next = {};
+        if (stop.optional) next.skip = edit.skip === true;
+        ['travel', 'stay'].forEach(key => {
+          if (Object.hasOwn(edit, key)) {
+            if (!Number.isInteger(edit[key]) || edit[key] < 0 || edit[key] > 1440) throw new Error('路程与停留应为0—1440之间的整数分钟。');
+            next[key] = edit[key];
+          }
+        });
+        ['name', 'detail'].forEach(key => { if (typeof edit[key] === 'string') next[key] = edit[key].slice(0, key === 'name' ? 120 : 2000); });
+        if (Object.hasOwn(edit, 'earliest')) {
+          if (edit.earliest !== '' && !timeValid(edit.earliest)) throw new Error('最早开始时间格式不正确。');
+          next.earliest = edit.earliest;
+        }
+        out.stops[stop.id] = next;
+      });
+    });
+    DATA.bookings.forEach(item => { out.checks[item.id] = raw.checks?.[item.id] === true; });
+    return out;
+  }
+
+  try { const saved = localStorage.getItem(KEY); if (saved) state = validate(JSON.parse(saved)); }
+  catch (_) { startupMessage = '未能读取之前的修改，已载入原始攻略。可尝试导入备份。'; }
+
+  function message(text, error = false) { $('message').textContent = text; $('message').hidden = !text; $('message').classList.toggle('error', error); }
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; }
+    catch (_) { storageOK = false; message('当前浏览器无法保存，请导出备份保留修改。', true); }
+    $('save-status').textContent = storageOK ? '修改已保存在当前浏览器' : '未保存 · 请导出备份';
+  }
+  function compute(day) {
+    let cursor = minutes(state.starts[day.id] || day.start);
+    let travel = 0;
+    let stay = 0;
+    const stops = day.stops.map(original => {
+      const stop = { ...original, ...state.stops[original.id] };
+      if (stop.skip && original.optional) return { ...stop, arrival: cursor, begin: cursor, depart: cursor, wait: 0, travel: 0, stay: 0 };
+      travel += stop.travel;
+      stay += stop.stay;
+      const arrival = cursor + stop.travel;
+      const begin = stop.earliest ? Math.max(arrival, minutes(stop.earliest)) : arrival;
+      const depart = begin + stop.stay;
+      cursor = depart;
+      return { ...stop, arrival, begin, depart, wait: begin - arrival };
+    });
+    return { stops, end: cursor, travel, stay };
+  }
+  function mapURL(stop) { return `https://uri.amap.com/search?keyword=${encodeURIComponent(stop.place || stop.name)}&city=${encodeURIComponent(stop.city || '成都')}&view=map&src=chengdu-trip`; }
+  function stopHTML(stop, day) {
+    const time = stop.skip ? '跳过' : hm(stop.arrival);
+    const controls = stop.optional ? `<label class="skip-stop"><input type="checkbox" data-skip="${stop.id}" data-day="${day.id}" ${stop.skip ? 'checked' : ''}>跳过此站</label>` : '';
+    const original = day.stops.find(item => item.id === stop.id);
+    const saved = state.stops[stop.id] || {};
+    return `<article class="stop ${stop.skip ? 'skipped' : ''}" data-stop-id="${esc(stop.id)}"><div class="time-col"><span data-arrival>${time}</span><small>${stop.skip ? '不计入时间' : `抵达${stop.arrival >= 1440 ? ` · 次${Math.floor(stop.arrival / 1440)}日` : ''}`}</small></div><div class="stop-body"><div class="stop-top"><h4 data-title>${esc(stop.name)}</h4>${stop.important ? '<span class="tag must">重点安排</span>' : stop.optional ? '<span class="tag">可缩短 / 可删</span>' : ''}</div><div class="stop-mode">${esc(stop.mode)} · 路程 <span data-travel>${stop.travel}</span> 分 · 停留 <span data-stay>${stop.stay}</span> 分 · <span data-depart>${hm(stop.depart)}离开${stop.depart >= 1440 ? '（跨日）' : ''}</span></div><p class="wait" data-wait ${stop.wait ? '' : 'hidden'}>到达后等到 ${esc(stop.earliest || '')} 开始，预留 ${stop.wait} 分钟。</p><p class="stop-detail" data-detail>${esc(stop.detail)}</p><div class="stop-bottom"><a href="${mapURL(stop)}" target="_blank" rel="noopener noreferrer">高德找地点</a><button class="copy-place" data-copy="${esc(stop.place)}">复制地点</button><span>${esc(stop.cost || '')}</span></div></div><div class="edit-fields">${controls}<label>路程分钟<input type="number" min="0" max="1440" step="1" data-edit="travel" data-day="${day.id}" data-stop="${stop.id}" value="${saved.travel ?? original.travel}"></label><label>停留分钟<input type="number" min="0" max="1440" step="1" data-edit="stay" data-day="${day.id}" data-stop="${stop.id}" value="${saved.stay ?? original.stay}"></label><label>最早开始时间<input type="time" data-edit="earliest" data-day="${day.id}" data-stop="${stop.id}" value="${esc(stop.earliest || '')}"></label><label class="wide">地点显示名称<input maxlength="120" data-edit="name" data-day="${day.id}" data-stop="${stop.id}" value="${esc(stop.name)}"></label><label class="wide">安排与备注<textarea rows="2" maxlength="2000" data-edit="detail" data-day="${day.id}" data-stop="${stop.id}">${esc(stop.detail)}</textarea></label></div></article>`;
+  }
+  function deadline(day, result) {
+    const stop = result.stops.find(item => item.id === day.warningStop);
+    const late = stop.arrival > day.deadline;
+    if (day.id === 'd19') return { late: false, text: `${day.deadlineLabel}。当前计划发车目标 ${hm(stop.depart)}，不是已确认车次。` };
+    return { late, text: late ? `当前计划${hm(stop.arrival)}抵达，超过${hm(day.deadline)}目标，请缩短前面停留或提早出发。${day.deadlineLabel}。` : day.deadlineLabel };
+  }
+  function renderDays() {
+    $('days').innerHTML = DATA.days.map(day => {
+      const result = compute(day);
+      const cut = deadline(day, result);
+      return `<section class="day ${day.color}" id="${day.id}" aria-label="${day.date} ${day.short}"><header class="day-side"><div class="day-number">${day.date.slice(-2)}</div><div class="day-date">2026年12月 · ${day.weekday}</div><h3>${day.title}</h3><p>${day.subtitle}</p><div class="day-weather">${day.city} · ${day.weather} · ${day.temperature}</div><p>${day.note}</p><label class="start-field">当天出发<input aria-label="${day.short}当天出发时间" type="time" data-start="${day.id}" value="${state.starts[day.id] || day.start}"></label><div class="day-total">计划结束<strong data-end>${hm(result.end)}${result.end >= 1440 ? '（跨日）' : ''}</strong><div data-total>交通 ${duration(result.travel)} · 停留 ${duration(result.stay)}</div></div><div class="hard-cutoff ${cut.late ? 'late' : ''}" role="status" data-cutoff>${cut.text}</div></header><div class="timeline">${result.stops.map(stop => stopHTML(stop, day)).join('')}</div><div class="day-tips"><strong>这天记住</strong><ul>${day.tips.map(tip => `<li>${esc(tip)}</li>`).join('')}</ul></div></section>`;
+    }).join('');
+    document.body.classList.toggle('editing', editing);
+    DATA.days.forEach(refreshDay);
+  }
+  function refreshDay(day) {
+    const result = compute(day);
+    const root = $(day.id);
+    root.querySelector('[data-end]').textContent = `${hm(result.end)}${result.end >= 1440 ? '（跨日）' : ''}`;
+    root.querySelector('[data-total]').textContent = `交通 ${duration(result.travel)} · 停留 ${duration(result.stay)}`;
+    const cut = deadline(day, result);
+    root.querySelector('[data-cutoff]').textContent = cut.text;
+    root.querySelector('[data-cutoff]').classList.toggle('late', cut.late);
+    result.stops.forEach(stop => {
+      const article = root.querySelector(`[data-stop-id="${stop.id}"]`);
+      article.querySelector('[data-arrival]').textContent = stop.skip ? '跳过' : hm(stop.arrival);
+      article.querySelector('.time-col small').textContent = stop.skip ? '不计入时间' : `抵达${stop.arrival >= 1440 ? ` · 次${Math.floor(stop.arrival / 1440)}日` : ''}`;
+      article.querySelector('[data-title]').textContent = stop.name;
+      article.querySelector('[data-detail]').textContent = stop.detail;
+      article.querySelector('[data-travel]').textContent = stop.travel;
+      article.querySelector('[data-stay]').textContent = stop.stay;
+      article.querySelector('[data-depart]').textContent = departLabel(stop);
+      const wait = article.querySelector('[data-wait]');
+      wait.hidden = !stop.wait;
+      wait.textContent = `到达后等到 ${stop.earliest || ''} 开始，预留 ${stop.wait} 分钟。`;
+    });
+  }
+  function renderWeather() {
+    $('weather-cards').innerHTML = DATA.days.map((day, index) => `<article class="weather-card"><p class="weather-date">12月${day.date.slice(-2)}日 · ${day.weekday} · ${day.city}</p><h3>${day.short}</h3><div class="weather-line"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">${icons[day.icon]}</svg><strong>${day.temperature}</strong><span>${day.weather}</span></div><a href="${DATA.sources[index][1]}" target="_blank" rel="noopener noreferrer">打开当地最新预报</a><p>${index === 0 ? '主要室内看展，小雨不必取消。' : index === 1 ? '保留户外主线，备雨具；夜景可删。' : '晴天逛红墙庭院，返程日留在市区。'}</p></article>`).join('');
+  }
+  function renderTransport() {
+    $('transport-cards').innerHTML = DATA.transport.map(group => `<article class="transport-group"><div class="transport-title"><h3>${group.title}</h3><span>${group.label}</span></div><p>${group.lead}</p><div class="transport-options">${group.choices.map(choice => `<section class="transport-option ${choice.recommended ? 'recommended' : ''}"><h4>${choice.name}</h4><div class="fare-time"><strong>${choice.fare}</strong><span>${choice.time}</span></div><div class="changes">${choice.changes}</div><p>${choice.detail}</p><a href="${choice.link}" target="_blank" rel="noopener noreferrer">查看线路与购票参考</a></section>`).join('')}</div></article>`).join('');
+  }
+  function renderBookings() {
+    $('booking-list').innerHTML = DATA.bookings.map(item => `<article class="booking ${state.checks[item.id] ? 'done' : ''}"><input type="checkbox" id="check-${item.id}" data-check="${item.id}" ${state.checks[item.id] ? 'checked' : ''}><div><label for="check-${item.id}">${item.title}</label><p>${item.detail}</p>${item.url ? `<a href="${item.url}" target="_blank" rel="noopener noreferrer">打开官方或查询入口</a>` : ''}</div></article>`).join('');
+    $('check-count').textContent = `${DATA.bookings.filter(item => state.checks[item.id]).length} / ${DATA.bookings.length} 项已自行确认`;
+  }
+  function renderBudget() {
+    const ticket = state.ticket === 'student' ? 101 : 202;
+    const low = 1256 + ticket + 160 + 240 + 40 + 30;
+    const high = 1256 + ticket + 220 + 330 + 70 + 60;
+    const rows = [['已订火车＋飞机', '793元'], ['已订酒店两晚', '463元'], ['三个景区门票', `${ticket}元`], ['当地交通，含景内车备选余量', '160—220元'], ['三天餐饮', '240—330元'], ['咖啡、甜点', '40—70元'], ['讲解等弹性预算', '30—60元']];
+    $('ticket-type').value = state.ticket;
+    $('budget-content').innerHTML = `<div class="budget-box"><div class="budget-total"><span>一人全程预算 · 已含已订交通和酒店</span><strong>¥${low.toLocaleString()}—${high.toLocaleString()}</strong><p>已确定支出1256元，其余为规划估算。<br>尚需安排约${low - 1256}—${high - 1256}元。</p></div><div class="budget-rows">${rows.map(row => `<div class="budget-row"><span>${row[0]}</span><strong>${row[1]}</strong></div>`).join('')}</div></div>`;
+  }
+  function render() { renderWeather(); renderDays(); renderTransport(); renderBookings(); renderBudget(); $('source-list').innerHTML = DATA.sources.map(item => `<li><a href="${item[1]}" target="_blank" rel="noopener noreferrer">${item[0]}</a></li>`).join(''); }
+
+  document.addEventListener('input', event => {
+    const input = event.target;
+    if (input.dataset.start) {
+      if (!timeValid(input.value)) return;
+      state.starts[input.dataset.start] = input.value;
+      refreshDay(DATA.days.find(day => day.id === input.dataset.start));
+      persist();
+    }
+    if (input.dataset.edit) {
+      const key = input.dataset.edit;
+      let value = input.value;
+      if (key === 'travel' || key === 'stay') {
+        if (value === '' || !Number.isInteger(Number(value)) || Number(value) < 0 || Number(value) > 1440) { input.setCustomValidity('请输入0—1440之间的整数分钟。'); return; }
+        value = Number(value);
+      }
+      if (key === 'earliest' && value !== '' && !timeValid(value)) return;
+      input.setCustomValidity('');
+      state.stops[input.dataset.stop] = { ...state.stops[input.dataset.stop], [key]: value };
+      refreshDay(DATA.days.find(day => day.id === input.dataset.day));
+      persist();
+    }
+  });
+  document.addEventListener('change', event => {
+    if (event.target.dataset.skip) {
+      const id = event.target.dataset.skip;
+      state.stops[id] = { ...state.stops[id], skip: event.target.checked };
+      renderDays(); persist();
+    }
+    if (event.target.dataset.check) {
+      state.checks[event.target.dataset.check] = event.target.checked;
+      renderBookings(); persist();
+    }
+    if (event.target.id === 'ticket-type') { state.ticket = event.target.value; renderBudget(); persist(); }
+  });
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-copy]');
+    if (!button) return;
+    try { await navigator.clipboard.writeText(button.dataset.copy); button.textContent = '地点已复制'; }
+    catch (_) { message(`请复制这个地点到地图：${button.dataset.copy}`); }
+  });
+  $('edit-toggle').addEventListener('click', () => {
+    editing = !editing;
+    document.body.classList.toggle('editing', editing);
+    $('edit-toggle').setAttribute('aria-pressed', String(editing));
+    $('edit-toggle').textContent = editing ? '完成编辑' : '编辑时间表';
+  });
+  $('print-plan').addEventListener('click', () => window.print());
+  $('export-plan').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ ...state, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob); link.download = '成都三日-行程备份.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    message('已导出成都行程备份，包含修改和预约勾选记录。');
+  });
+  $('import-plan').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      if (file.size > 1024 * 1024) throw new Error('备份文件超过1MB，请检查是否选对文件。');
+      const incoming = validate(JSON.parse(await file.text()));
+      if (!window.confirm('导入会替换当前成都攻略的本地修改，是否继续？')) return;
+      state = incoming; render(); persist(); message('已导入备份。');
+    } catch (error) { message(`导入失败：${error.message}`, true); }
+    finally { event.target.value = ''; }
+  });
+  $('reset-plan').addEventListener('click', () => {
+    if (!window.confirm('恢复成都初始计划？当前浏览器内的时间修改和勾选会被清除。需要保留请先导出备份。')) return;
+    state = fresh(); render(); persist(); message('已恢复成都初始计划，国庆攻略不受影响。');
+  });
+  render();
+  $('save-status').textContent = '当前浏览器自动保存 · 可导出备份';
+  if (startupMessage) message(startupMessage, true);
+  // 供本地验证调用；不涉及网络请求或订单操作。
+  window.ChengduPlanner = { compute, validate, snapshot: () => clone(state), storageKey: KEY };
+})();
