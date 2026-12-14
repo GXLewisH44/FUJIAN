@@ -60,7 +60,7 @@
     if (incoming.planRevision < 3) ['temple', 'water', 'rail'].forEach(id => { incoming.checks[id] = false; });
     if (incoming.planRevision < 4) DATA.bookings.filter(item => item.confirmed).forEach(item => { incoming.checks[item.id] = true; });
     incoming.planRevision = DATA.revision;
-    return '已根据12月14日提供的订单截图确认四处入场：18日上午成博、下午三星堆；19日武侯祠当天票、都江堰14:00—17:30时段。原有时间与备注保留，交通票仍需另买。截图中的票面入场时段不代表必须全程停留。';
+    return '20日已改为中午回酒店休息、14:00前退房寄存，下午去咖啡馆；早上暂不退房，机动补逛默认跳过。四处已订入场与原有编辑保留；若已有自定义时间，请核对退房和机场两项截止。交通票仍需另买。';
   }
   const upgradeMessage = upgradeState(state);
   if (upgradeMessage) startupMessage = upgradeMessage;
@@ -107,7 +107,10 @@
       const venueLate = venue.depart > day.cutoffAt;
       return { late: venueLate || stop.depart > day.deadline, text: `${venueLate ? '日间景区游览已偏晚，请缩短锦里、午饭或提前出发。' : ''}都江堰预计${hm(venue.depart)}结束，目标17:15前。${day.deadlineLabel}；当前返程模型${hm(stop.depart)}，并非已确认车次。若改更晚车，先核对犀浦末班地铁。` };
     }
-    return { late, text: late ? `当前计划${hm(stop.arrival)}抵达，超过${hm(day.deadline)}目标，请缩短前面停留或提早出发。${day.deadlineLabel}。` : day.deadlineLabel };
+    const checkout = result.stops.find(item => item.id === day.checkoutStop);
+    const checkoutLate = checkout && checkout.depart > day.checkoutBy;
+    const checkoutText = checkout ? `预计${hm(checkout.depart)}办完退房，最晚${hm(day.checkoutBy)}；${checkoutLate ? '请缩短回房休息或提前返回酒店。' : ''}` : '';
+    return { late: late || checkoutLate, text: checkoutText + (late ? `当前计划${hm(stop.arrival)}抵达机场，超过${hm(day.deadline)}目标，请缩短前面停留或提早出发。${day.deadlineLabel}。` : day.deadlineLabel) };
   }
   function renderDays() {
     $('days').innerHTML = DATA.days.map(day => {
