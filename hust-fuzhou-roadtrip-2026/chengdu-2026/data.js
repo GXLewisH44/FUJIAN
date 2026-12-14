@@ -15,7 +15,8 @@ window.CHENGDU_TRIP = {
     ['武侯祠开放与票务 · 官网', 'https://wuhouci.net.cn/'],
     ['为你钟情 · 地址与营业参考', 'https://gs.ctrip.com/html5/you/foods/fooddetail/104/5245365.html'],
     ['天府机场公交专线1号线 · 车来了', 'https://cdn.www.chelaile.net.cn/routes/chengdu/tianfuguojijichanggongjiaozhuanxian-1-haoxian'],
-    ['成都轨道交通 · 官网', 'https://www.chengdurail.com/']
+    ['成都轨道交通 · 官网', 'https://www.chengdurail.com/'],
+    ['市区公交1路 · 线路参考', 'https://www.icauto.com.cn/chuxing/bl_138.html']
   ],
   bookings: [
     { id: 'museum', title: '三星堆：12月18日下午门票', detail: '优先查下午入馆时段；每天20:00放票，可提前5天预约。先拿到门票，再确定直通车。成人72元；符合条件的本科及以下学生36元。', url: 'https://www.sxd.cn/Guide' },
@@ -63,7 +64,7 @@ window.CHENGDU_TRIP = {
     ] },
     { id: 'd20', date: '2026-12-20', weekday: '周日', short: '武侯祠与市区', title: '红墙、老歌和成都。', subtitle: '上午武侯祠，下午为你钟情，晚上返汉', city: '成都', weather: '晴', temperature: '0—10℃', icon: 'sun', start: '08:20', color: 'red', deadline: 1170, deadlineLabel: '19:30前到天府机场T2；21:50航班', warningStop: 'airport20', note: '晴天留给武侯祠庭院和城市街拍。咖啡馆午后去，返程前留出取行李、去机场的完整缓冲。', tips: ['咖啡馆平台参考12:00开门，实际营业和楼层出发前再确认。', '逛慢了先缩短锦里和太古里，保留武侯祠、咖啡馆、机场缓冲。', '武汉23:50落地后可能跨到21日凌晨，夜间巴士与最后一段回住处单独确认。'], stops: [
       { id: 'checkout20', name: '退房，行李寄存在前台', place: '你好酒店 成都天府广场地铁站博物馆店', mode: '酒店内', travel: 0, stay: 15, detail: '带身份证、充电宝及当天用品轻装出门；确认行李领取凭证和前台位置。', cost: '两晚已订合计463元' },
-      { id: 'temple20', name: '武侯祠', place: '成都武侯祠博物馆', mode: '地铁＋步行，导航择优', travel: 45, earliest: '09:00', stay: 120, detail: '从天府广场出发，地铁可经2号线春熙路转3号线至高升桥，再步行到馆；现场地图若有更快公交可择优。预留两小时看三国文化与红墙庭院。', cost: '成人50元；优惠按票务资格', important: true },
+      { id: 'temple20', name: '武侯祠', place: '成都武侯祠博物馆', mode: '优先公交1路＋步行', travel: 45, earliest: '09:00', stay: 120, detail: '优先从酒店步行到附近盐市口站，乘1路往高朋公交站方向，在武侯祠（锦里）下车；出门用实时地图核对方向、站点和候车时间。市区短途先看直达公交，可减少折返春熙路转地铁的换乘。含步行候车预留45分钟，入馆后留两小时。', cost: '公交预算2元；成人门票50元', important: true },
       { id: 'jinli20', name: '锦里短逛 · 可删', place: '成都锦里古街', mode: '步行', travel: 5, stay: 35, detail: '武侯祠旁顺路看一段，不把午饭和购物排成必须完成的清单。若时间晚了，可将停留改为0。', cost: '街区游览，不另计景区票', optional: true },
       { id: 'lunch20', name: '回春熙路，吃午饭', place: '成都春熙路', mode: '地铁或公交，按实时导航', travel: 40, stay: 45, detail: '一人旅行可选担担面、抄手、钟水饺或一人份川菜，优先就近、不排长队。', cost: '餐饮预算已含在总预算' },
       { id: 'cafe20', name: '为你钟情咖啡馆', place: '为你钟情咖啡馆 大科甲巷25号', mode: '步行', travel: 10, earliest: '12:00', stay: 80, detail: '平台地址：大科甲巷25号4楼，营业参考12:00—23:00。预留听歌、喝咖啡和拍照时间；出发前确认仍在此营业。', cost: '咖啡甜点预算40—70元', important: true },
