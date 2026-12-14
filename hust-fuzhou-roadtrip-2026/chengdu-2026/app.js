@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const clone = value => JSON.parse(JSON.stringify(value));
-  const fresh = () => ({ version: 1, planRevision: DATA.revision || 1, starts: {}, stops: {}, checks: {}, ticket: 'adult' });
+  const fresh = () => ({ version: 1, planRevision: DATA.revision || 1, starts: {}, stops: {}, checks: Object.fromEntries(DATA.bookings.filter(item => item.confirmed).map(item => [item.id, true])), ticket: 'adult' });
   const timeValid = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value || '');
   const minutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
   const hm = value => `${String(Math.floor((value % 1440) / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
@@ -49,7 +49,7 @@
         out.stops[stop.id] = next;
       });
     });
-    DATA.bookings.forEach(item => { out.checks[item.id] = raw.checks?.[item.id] === true; });
+    DATA.bookings.forEach(item => { if (Object.hasOwn(raw.checks || {}, item.id)) out.checks[item.id] = raw.checks[item.id] === true; });
     return out;
   }
 
@@ -58,8 +58,9 @@
   function upgradeState(incoming) {
     if (incoming.planRevision >= DATA.revision) return '';
     if (incoming.planRevision < 3) ['temple', 'water', 'rail'].forEach(id => { incoming.checks[id] = false; });
+    if (incoming.planRevision < 4) DATA.bookings.filter(item => item.confirmed).forEach(item => { incoming.checks[item.id] = true; });
     incoming.planRevision = DATA.revision;
-    return '行程已改为19日上午武侯祠、下午都江堰、晚上南桥；20日上午宽窄。既有时间与备注尽量保留。武侯祠、都江堰和城际的日期或时段已改，三项确认勾选已取消，请重新核对；已购旧时段的票需按原渠道规则自行处理，网站不会代改订单。如需采用全部新默认时间，请先导出备份再恢复初始计划。';
+    return '已根据12月14日提供的订单截图确认四处入场：18日上午成博、下午三星堆；19日武侯祠当天票、都江堰14:00—17:30时段。原有时间与备注保留，交通票仍需另买。截图中的票面入场时段不代表必须全程停留。';
   }
   const upgradeMessage = upgradeState(state);
   if (upgradeMessage) startupMessage = upgradeMessage;
@@ -162,15 +163,13 @@
   }
   function renderBookings() {
     $('booking-list').innerHTML = DATA.bookings.map(item => `<article class="booking ${state.checks[item.id] ? 'done' : ''}"><input type="checkbox" id="check-${item.id}" data-check="${item.id}" ${state.checks[item.id] ? 'checked' : ''}><div>${item.badge ? `<span class="booking-badge">${esc(item.badge)}</span>` : ''}<label for="check-${item.id}">${item.title}</label><p>${item.detail}</p>${item.url ? `<a href="${item.url}" target="_blank" rel="noopener noreferrer">打开官方或查询入口</a>` : ''}</div></article>`).join('');
-    $('check-count').textContent = `${DATA.bookings.filter(item => state.checks[item.id]).length} / ${DATA.bookings.length} 项已自行确认`;
+    $('check-count').textContent = `${DATA.bookings.filter(item => state.checks[item.id]).length} / ${DATA.bookings.length} 项已确认`;
   }
   function renderBudget() {
-    const ticket = state.ticket === 'student' ? 101 : 202;
-    const low = 1256 + ticket + 180 + 260 + 40 + 30;
-    const high = 1256 + ticket + 240 + 360 + 70 + 60;
-    const rows = [['已订火车＋飞机', '793元'], ['已订酒店两晚', '463元'], ['三星堆、都江堰、武侯祠门票', `${ticket}元`], ['成都博物馆常设展', '免费预约'], ['当地交通，含夜游及景内车余量', '180—240元'], ['三天餐饮，含夜游小吃余量', '260—360元'], ['咖啡、甜点', '40—70元'], ['讲解等弹性预算', '30—60元']];
-    $('ticket-type').value = state.ticket;
-    $('budget-content').innerHTML = `<div class="budget-box"><div class="budget-total"><span>一人全程预算 · 已含已订交通和酒店</span><strong>¥${low.toLocaleString()}—${high.toLocaleString()}</strong><p>已确定支出1256元，其余为规划估算。<br>尚需安排约${low - 1256}—${high - 1256}元。</p></div><div class="budget-rows">${rows.map(row => `<div class="budget-row"><span>${row[0]}</span><strong>${row[1]}</strong></div>`).join('')}</div></div>`;
+    const low = 1328 + 130 + 180 + 260 + 40 + 30;
+    const high = 1328 + 130 + 240 + 360 + 70 + 60;
+    const rows = [['已订火车＋飞机', '793元'], ['已订酒店两晚', '463元'], ['三星堆普通票 · 实付已确认', '72元'], ['都江堰成人票 · 已出票，实付待补充', '按80元估算'], ['武侯祠成人票 · 已出票，实付待补充', '按50元估算'], ['成都博物馆常设展 · 已预约', '免费'], ['当地交通，含夜游及景内车余量', '180—240元'], ['三天餐饮，含夜游小吃余量', '260—360元'], ['咖啡、甜点', '40—70元'], ['讲解等弹性预算', '30—60元']];
+    $('budget-content').innerHTML = `<div class="budget-box"><div class="budget-total"><span>一人全程预算 · 已含已订交通、酒店与门票</span><strong>¥${low.toLocaleString()}—${high.toLocaleString()}</strong><p>已知实付1328元（含三星堆72元）。<br>都江堰、武侯祠已出票，但截图未显示实付，暂按成人原价合计130元估算；总预算不等于待付款。</p></div><div class="budget-rows">${rows.map(row => `<div class="budget-row"><span>${row[0]}</span><strong>${row[1]}</strong></div>`).join('')}</div></div>`;
   }
   function render() { renderWeather(); renderDays(); renderTransport(); renderBookings(); renderBudget(); $('source-list').innerHTML = DATA.sources.map(item => `<li><a href="${item[1]}" target="_blank" rel="noopener noreferrer">${item[0]}</a></li>`).join(''); }
 
@@ -206,7 +205,6 @@
       state.checks[event.target.dataset.check] = event.target.checked;
       renderBookings(); persist();
     }
-    if (event.target.id === 'ticket-type') { state.ticket = event.target.value; renderBudget(); persist(); }
   });
   document.addEventListener('click', async event => {
     const button = event.target.closest('[data-copy]');
@@ -242,7 +240,7 @@
     finally { event.target.value = ''; }
   });
   $('reset-plan').addEventListener('click', () => {
-    if (!window.confirm('恢复成都初始计划？当前浏览器内的时间修改和勾选会被清除。需要保留请先导出备份。')) return;
+    if (!window.confirm('恢复成都初始计划及截图确认的四处入场状态？当前本地时间修改与其他勾选会被重置。需要保留请先导出备份。')) return;
     state = fresh(); render(); persist(); message('已恢复成都初始计划，国庆攻略不受影响。');
   });
   render();
