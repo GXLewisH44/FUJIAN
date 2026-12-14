@@ -60,7 +60,7 @@
     if (incoming.planRevision < 3) ['temple', 'water', 'rail'].forEach(id => { incoming.checks[id] = false; });
     if (incoming.planRevision < 4) DATA.bookings.filter(item => item.confirmed).forEach(item => { incoming.checks[item.id] = true; });
     incoming.planRevision = DATA.revision;
-    return '20日已改为中午回酒店休息、14:00前退房寄存，下午去咖啡馆；早上暂不退房，机动补逛默认跳过。四处已订入场与原有编辑保留；若已有自定义时间，请核对退房和机场两项截止。交通票仍需另买。';
+    return '已补齐酒店早餐、六顿正餐的具体门店与备选，并加入20日人民公园—宽窄—小巷—鲜知味路线。20日12:40回房、14:00前退房，晚饭在机场安检后。四处已订入场与原有编辑保留；自定义时间请核对退房、机场和登机口三项目标。交通票仍需另买。';
   }
   const upgradeMessage = upgradeState(state);
   if (upgradeMessage) startupMessage = upgradeMessage;
@@ -110,7 +110,10 @@
     const checkout = result.stops.find(item => item.id === day.checkoutStop);
     const checkoutLate = checkout && checkout.depart > day.checkoutBy;
     const checkoutText = checkout ? `预计${hm(checkout.depart)}办完退房，最晚${hm(day.checkoutBy)}；${checkoutLate ? '请缩短回房休息或提前返回酒店。' : ''}` : '';
-    return { late: late || checkoutLate, text: checkoutText + (late ? `当前计划${hm(stop.arrival)}抵达机场，超过${hm(day.deadline)}目标，请缩短前面停留或提早出发。${day.deadlineLabel}。` : day.deadlineLabel) };
+    const gate = result.stops.find(item => item.id === day.gateStop);
+    const gateLate = gate && gate.arrival > day.gateBy;
+    const gateText = gate ? `；预计${hm(gate.arrival)}到登机口，规划目标${hm(day.gateBy)}，实际登机截止按航司通知${gateLate ? '，请缩短或放弃机场晚饭' : ''}。` : '';
+    return { late: late || checkoutLate || gateLate, text: checkoutText + (late ? `当前计划${hm(stop.arrival)}抵达机场，超过${hm(day.deadline)}目标，请缩短前面停留或提早出发。${day.deadlineLabel}。` : day.deadlineLabel) + gateText };
   }
   function renderDays() {
     $('days').innerHTML = DATA.days.map(day => {
@@ -145,6 +148,16 @@
       wait.textContent = `到达后等到 ${stop.earliest || ''} 开始，预留 ${stop.wait} 分钟。`;
     });
     renderNightSummary();
+    renderMeals();
+  }
+  function renderMeals() {
+    const target = $('meal-cards');
+    if (!target) return;
+    target.innerHTML = DATA.days.map(day => `<article class="meal-day"><h3>12月${day.date.slice(-2)}日 · ${esc(day.short)}</h3>${compute(day).stops.filter(stop => stop.meal && !stop.skip).map(stop => {
+      const meal = stop.meal;
+      const price = meal.budget[0] === 0 && meal.budget[1] === 0 ? '酒店已含' : `预算${meal.budget[0]}—${meal.budget[1]}元`;
+      return `<section class="meal-row"><div class="meal-meta"><strong>${esc(meal.type)}</strong><span>${hm(stop.begin)}—${hm(stop.depart)}</span></div><h4>${esc(meal.restaurant)}</h4><p>${esc(meal.order)}</p><p class="meal-price">${price}</p><p class="meal-note">${esc(meal.hours)}</p><details><summary>排队、停售时怎么换</summary><p>${esc(meal.backup)}</p></details><div class="meal-links"><a href="${mapURL(stop)}" target="_blank" rel="noopener noreferrer">高德找这家</a>${meal.source ? `<a href="${esc(meal.source)}" target="_blank" rel="noopener noreferrer">门店资料</a>` : ''}<a href="#${day.id}">当天时间表</a></div></section>`;
+    }).join('')}</article>`).join('');
   }
   function renderNightSummary() {
     const target = $('night-cards');
@@ -169,9 +182,9 @@
     $('check-count').textContent = `${DATA.bookings.filter(item => state.checks[item.id]).length} / ${DATA.bookings.length} 项已确认`;
   }
   function renderBudget() {
-    const low = 1328 + 130 + 180 + 260 + 40 + 30;
-    const high = 1328 + 130 + 240 + 360 + 70 + 60;
-    const rows = [['已订火车＋飞机', '793元'], ['已订酒店两晚', '463元'], ['三星堆普通票 · 实付已确认', '72元'], ['都江堰成人票 · 已出票，实付待补充', '按80元估算'], ['武侯祠成人票 · 已出票，实付待补充', '按50元估算'], ['成都博物馆常设展 · 已预约', '免费'], ['当地交通，含夜游及景内车余量', '180—240元'], ['三天餐饮，含夜游小吃余量', '260—360元'], ['咖啡、甜点', '40—70元'], ['讲解等弹性预算', '30—60元']];
+    const low = 1328 + 130 + 180 + DATA.foodBudget.low + 40 + 30;
+    const high = 1328 + 130 + 240 + DATA.foodBudget.high + 70 + 60;
+    const rows = [['已订火车＋飞机', '793元'], ['已订酒店两晚 · 含早餐', '463元'], ['三星堆普通票 · 实付已确认', '72元'], ['都江堰成人票 · 已出票，实付待补充', '按80元估算'], ['武侯祠成人票 · 已出票，实付待补充', '按50元估算'], ['成都博物馆常设展 · 已预约', '免费'], ['当地交通，含夜游及景内车余量', '180—240元'], ['六顿正餐、茶饮与小吃余量', `${DATA.foodBudget.low}—${DATA.foodBudget.high}元`], ['为你钟情咖啡、甜点 · 单独计', '40—70元'], ['讲解等弹性预算', '30—60元']];
     $('budget-content').innerHTML = `<div class="budget-box"><div class="budget-total"><span>一人全程预算 · 已含已订交通、酒店与门票</span><strong>¥${low.toLocaleString()}—${high.toLocaleString()}</strong><p>已知实付1328元（含三星堆72元）。<br>都江堰、武侯祠已出票，但截图未显示实付，暂按成人原价合计130元估算；总预算不等于待付款。</p></div><div class="budget-rows">${rows.map(row => `<div class="budget-row"><span>${row[0]}</span><strong>${row[1]}</strong></div>`).join('')}</div></div>`;
   }
   function render() { renderWeather(); renderDays(); renderTransport(); renderBookings(); renderBudget(); $('source-list').innerHTML = DATA.sources.map(item => `<li><a href="${item[1]}" target="_blank" rel="noopener noreferrer">${item[0]}</a></li>`).join(''); }
