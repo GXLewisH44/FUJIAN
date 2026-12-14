@@ -30,10 +30,11 @@
     DATA.days.forEach(day => {
       if (timeValid(raw.starts?.[day.id])) out.starts[day.id] = raw.starts[day.id];
       day.stops.forEach(stop => {
-        const edit = raw.stops?.[stop.id];
+        const aliases = { temple19: 'temple20', jinli19: 'jinli20', wide20: 'wide19' };
+        const edit = raw.stops?.[stop.id] || raw.stops?.[aliases[stop.id]];
         if (!edit || typeof edit !== 'object') return;
         const next = {};
-        if (stop.optional) next.skip = edit.skip === true;
+        if (stop.optional && Object.hasOwn(edit, 'skip')) next.skip = edit.skip === true;
         ['travel', 'stay'].forEach(key => {
           if (Object.hasOwn(edit, key)) {
             if (!Number.isInteger(edit[key]) || edit[key] < 0 || edit[key] > 1440) throw new Error('路程与停留应为0—1440之间的整数分钟。');
@@ -54,10 +55,14 @@
 
   try { const saved = localStorage.getItem(KEY); if (saved) state = validate(JSON.parse(saved)); }
   catch (_) { startupMessage = '未能读取之前的修改，已载入原始攻略。可尝试导入备份。'; }
-  if (state.planRevision < DATA.revision) {
-    state.planRevision = DATA.revision;
-    startupMessage = '攻略已新增成都博物馆和两晚夜游。你之前改过的时间、备注和预约勾选已保留，请重新对照票面核对；如需完全采用新默认时间，可先导出备份再恢复初始计划。';
+  function upgradeState(incoming) {
+    if (incoming.planRevision >= DATA.revision) return '';
+    if (incoming.planRevision < 3) ['temple', 'water', 'rail'].forEach(id => { incoming.checks[id] = false; });
+    incoming.planRevision = DATA.revision;
+    return '行程已改为19日上午武侯祠、下午都江堰、晚上南桥；20日上午宽窄。既有时间与备注尽量保留。武侯祠、都江堰和城际的日期或时段已改，三项确认勾选已取消，请重新核对；已购旧时段的票需按原渠道规则自行处理，网站不会代改订单。如需采用全部新默认时间，请先导出备份再恢复初始计划。';
   }
+  const upgradeMessage = upgradeState(state);
+  if (upgradeMessage) startupMessage = upgradeMessage;
 
   function message(text, error = false) { $('message').textContent = text; $('message').hidden = !text; $('message').classList.toggle('error', error); }
   function persist() {
@@ -96,7 +101,11 @@
   function deadline(day, result) {
     const stop = result.stops.find(item => item.id === day.warningStop);
     const late = stop.arrival > day.deadline;
-    if (day.id === 'd19') return { late: stop.depart > day.deadline, text: `${day.deadlineLabel}。当前计划发车目标 ${hm(stop.depart)}，不是已确认车次。${stop.depart > day.deadline ? '已晚于建议返城窗口，回成都后只选宽窄或江边一组，或直接回店。' : ''}` };
+    if (day.id === 'd19') {
+      const venue = result.stops.find(item => item.id === day.cutoffStop);
+      const venueLate = venue.depart > day.cutoffAt;
+      return { late: venueLate || stop.depart > day.deadline, text: `${venueLate ? '日间景区游览已偏晚，请缩短锦里、午饭或提前出发。' : ''}都江堰预计${hm(venue.depart)}结束，目标17:15前。${day.deadlineLabel}；当前返程模型${hm(stop.depart)}，并非已确认车次。若改更晚车，先核对犀浦末班地铁。` };
+    }
     return { late, text: late ? `当前计划${hm(stop.arrival)}抵达，超过${hm(day.deadline)}目标，请缩短前面停留或提早出发。${day.deadlineLabel}。` : day.deadlineLabel };
   }
   function renderDays() {
@@ -139,14 +148,14 @@
     const first = compute(DATA.days[0]);
     const second = compute(DATA.days[1]);
     const night18 = first.stops.find(stop => stop.id === 'night18');
-    const night19 = second.stops.filter(stop => ['wide19', 'anshun19', 'nine19'].includes(stop.id) && !stop.skip);
+    const night19 = second.stops.filter(stop => stop.id === 'bridge19' && !stop.skip);
     const range = stops => stops.length ? `${hm(stops[0].begin)}—${hm(stops.at(-1).depart)}` : '已全部跳过';
     const firstText = night18.skip ? '已跳过春熙路夜游，直接回酒店。' : '春熙路步行街、IFS与太古里在同一片区，返程直通车下来吃饭后步行串联，不用先回酒店再折返。';
-    const secondText = night19.length ? night19.map(stop => stop.name.replace(/ · 可删$/, '')).join(' · ') : '已跳过成都夜景，返城后回酒店。';
-    target.innerHTML = `<article class="night-card"><span class="small-label">12月18日 · 春熙路片区</span><h3>老街的热闹，太古里的灯。</h3><strong>${range(night18.skip ? [] : [night18])}</strong><p>${esc(firstText)}</p><a href="#d18">在时间表里调整这一晚</a></article><article class="night-card"><span class="small-label">12月19日 · 巷子与锦江</span><h3>宽窄巷子，安顺廊桥与九眼桥。</h3><strong>${range(night19)}</strong><p>${esc(secondText)}。19日优先提前返城；若前面延误，只选一组。跳过夜游站点后，接驳按前一实际停靠点重算；手填路程优先保留。</p><a href="#d19">在时间表里选择或跳过</a></article>`;
+    const secondText = night19.length ? '这次更推荐顺路留下看南桥、天府源廊桥的蓝色江面光影，特色比再赶回市区逛商业街更鲜明。这里是本次行程取舍，景观喜好因人而异；若偏爱金色古桥，安顺廊桥同样值得作为18日晚的替代路线，不必全都走满。' : '已跳过南桥夜景，可以提前返成都；按已经购买的返程车次调整候车时间。';
+    target.innerHTML = `<article class="night-card"><span class="small-label">12月18日 · 春熙路片区</span><h3>老街的热闹，太古里的灯。</h3><strong>${range(night18.skip ? [] : [night18])}</strong><p>${esc(firstText)}</p><a href="#d18">在时间表里调整这一晚</a></article><article class="night-card"><span class="small-label">12月19日 · 都江堰南桥</span><h3>晚饭后，留给一江蓝。</h3><strong>${range(night19)}</strong><p>${esc(secondText)}亮灯时间以当天为准，按已购车票至少提前45分钟离开江边；返城后不再追市区夜景。</p><a href="#d19">查看半日景区与夜游衔接</a></article>`;
   }
   function renderWeather() {
-    $('weather-cards').innerHTML = DATA.days.map((day, index) => `<article class="weather-card"><p class="weather-date">12月${day.date.slice(-2)}日 · ${day.weekday} · ${day.city}</p><h3>${day.short}</h3><div class="weather-line"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">${icons[day.icon]}</svg><strong>${day.temperature}</strong><span>${day.weather}</span></div><a href="${DATA.sources[index][1]}" target="_blank" rel="noopener noreferrer">打开当地最新预报</a><p>${index === 0 ? '主要室内看展，小雨不必取消。' : index === 1 ? '保留户外主线，备雨具；夜景可删。' : '晴天逛红墙庭院，返程日留在市区。'}</p></article>`).join('');
+    $('weather-cards').innerHTML = DATA.days.map((day, index) => `<article class="weather-card"><p class="weather-date">12月${day.date.slice(-2)}日 · ${day.weekday} · ${day.city}</p><h3>${day.short}</h3><div class="weather-line"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">${icons[day.icon]}</svg><strong>${day.temperature}</strong><span>${day.weather}</span></div><a href="${DATA.sources[index][1]}" target="_blank" rel="noopener noreferrer">打开当地最新预报</a><p>${index === 0 ? '主要室内看展，小雨不必取消。' : index === 1 ? '上午武侯祠，下午水利工程，备雨具看夜景。' : '晴天慢逛巷子，返程日留在市区。'}</p></article>`).join('');
   }
   function renderTransport() {
     $('transport-cards').innerHTML = DATA.transport.map(group => `<article class="transport-group"><div class="transport-title"><h3>${group.title}</h3><span>${group.label}</span></div><p>${group.lead}</p><div class="transport-options">${group.choices.map(choice => `<section class="transport-option ${choice.recommended ? 'recommended' : ''}"><h4>${choice.name}</h4><div class="fare-time"><strong>${choice.fare}</strong><span>${choice.time}</span></div><div class="changes">${choice.changes}</div><p>${choice.detail}</p><a href="${choice.link}" target="_blank" rel="noopener noreferrer">查看线路与购票参考</a></section>`).join('')}</div></article>`).join('');
@@ -227,7 +236,8 @@
       if (file.size > 1024 * 1024) throw new Error('备份文件超过1MB，请检查是否选对文件。');
       const incoming = validate(JSON.parse(await file.text()));
       if (!window.confirm('导入会替换当前成都攻略的本地修改，是否继续？')) return;
-      state = incoming; render(); persist(); message('已导入备份。');
+      const revisionNote = upgradeState(incoming);
+      state = incoming; render(); persist(); message(revisionNote || '已导入备份。');
     } catch (error) { message(`导入失败：${error.message}`, true); }
     finally { event.target.value = ''; }
   });
