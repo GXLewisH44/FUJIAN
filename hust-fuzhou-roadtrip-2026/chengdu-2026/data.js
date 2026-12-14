@@ -37,7 +37,7 @@ window.CHENGDU_TRIP = {
       { name: '市区至都江堰景区直通车', fare: '当日询价', time: '规划预留120—180分钟', changes: '按产品站点直达，班次可能少', detail: '本次未核验到12月19日可靠的具体报价和返程班次，不据此承诺更便宜或更快。除非购票页总价、班次都更合适，否则保持地铁＋城际。', link: 'https://www.djy517.com/' }
     ] },
     { title: '天府机场T2', label: '默认推荐 · 地铁', lead: '取行李后从天府广场出发，避免为了机场大巴再绕回春熙路。', choices: [
-      { name: '1号线＋火车南站换18号线', recommended: true, fare: '预算10—15元 / 单程', time: '预留80—100分钟', changes: '换乘一次，含步行至T2', detail: '18号线乘坐开往天府机场方向的列车，核对终点和停站；不为等直达车错过可用普线。17:45出发，19:30前到T2。', link: 'https://www.chengdurail.com/' },
+      { name: '1号线＋火车南站换18号线', recommended: true, fare: '预算10—15元 / 单程', time: '预留100—120分钟', changes: '换乘一次，含步行至T2', detail: '18号线乘坐开往天府机场方向的列车，核对终点和停站；不为等直达车错过可用普线。17:15左右出发，最迟17:30离店，目标19:30前到T2。', link: 'https://www.chengdurail.com/' },
       { name: '春熙路机场专线1号线', fare: '白天参考15元＋市区接驳', time: '预留100—140分钟', changes: '先去春熙路，可能受道路拥堵影响', detail: '若结束游览时已在春熙路且行李在身边，可考虑直达大巴；本行程要先回酒店取行李，因此不作为默认。票价和站点临行复核。', link: 'https://cdn.www.chelaile.net.cn/routes/chengdu/tianfuguojijichanggongjiaozhuanxian-1-haoxian' }
     ] }
   ],
@@ -68,7 +68,7 @@ window.CHENGDU_TRIP = {
       { id: 'lunch20', name: '回春熙路，吃午饭', place: '成都春熙路', mode: '地铁或公交，按实时导航', travel: 40, stay: 45, detail: '一人旅行可选担担面、抄手、钟水饺或一人份川菜，优先就近、不排长队。', cost: '餐饮预算已含在总预算' },
       { id: 'cafe20', name: '为你钟情咖啡馆', place: '为你钟情咖啡馆 大科甲巷25号', mode: '步行', travel: 10, earliest: '12:00', stay: 80, detail: '平台地址：大科甲巷25号4楼，营业参考12:00—23:00。预留听歌、喝咖啡和拍照时间；出发前确认仍在此营业。', cost: '咖啡甜点预算40—70元', important: true },
       { id: 'ifs20', name: 'IFS、太古里 · 弹性停留', place: '成都远洋太古里', mode: '步行', travel: 10, stay: 70, detail: '咖啡馆后顺路逛街拍照；若前面延误，优先压缩这段，不压缩机场时间。', cost: '购物另计', optional: true },
-      { id: 'luggage20', name: '回酒店取行李＋早晚饭', place: '你好酒店 成都天府广场地铁站博物馆店', mode: '步行或2号线', travel: 25, stay: 30, detail: '默认计划约16:40到店，留30分钟取行李、吃简餐。最迟17:45从酒店出发；若时间紧，饭改为机场吃。', cost: '市区接驳预算2—4元' },
+      { id: 'luggage20', name: '回酒店取行李＋早晚饭', place: '你好酒店 成都天府广场地铁站博物馆店', mode: '步行或2号线', travel: 25, stay: 30, detail: '默认计划约16:40到店，留30分钟取行李、吃简餐，17:10左右离店。最迟17:30从酒店出发；若时间紧，饭改为机场吃。', cost: '市区接驳预算2—4元' },
       { id: 'south20', name: '火车南站，换18号线', place: '火车南站地铁站', mode: '地铁1号线', travel: 35, stay: 15, detail: '天府广场乘1号线到火车南站，站内换18号线。等车和换乘预留15分钟；不要为等某班直达车错过合适普线。', cost: '至机场地铁合计预算10—15元' },
       { id: 'airport20', name: '天府机场T2出发层', place: '成都天府国际机场T2航站楼', mode: '18号线＋航站楼步行', travel: 65, stay: 0, detail: '在天府机场1号2号航站楼站下车，按指引到T2。19:30前到出发层是计划硬截止；21:50起飞，航司值机、托运截止以订单和当天通知为准。', cost: 'MU2612，天府T2至武汉T3', important: true }
     ] }
