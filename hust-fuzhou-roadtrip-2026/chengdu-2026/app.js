@@ -59,8 +59,9 @@
     if (incoming.planRevision >= DATA.revision) return '';
     if (incoming.planRevision < 3) ['temple', 'water', 'rail'].forEach(id => { incoming.checks[id] = false; });
     if (incoming.planRevision < 4) DATA.bookings.filter(item => item.confirmed).forEach(item => { incoming.checks[item.id] = true; });
+    if (incoming.planRevision < 7) incoming.checks['sxd-bus'] = false;
     incoming.planRevision = DATA.revision;
-    return '已补齐酒店早餐、六顿正餐的具体门店与备选，并加入20日人民公园—宽窄—小巷—鲜知味路线。20日12:40回房、14:00前退房，晚饭在机场安检后。四处已订入场与原有编辑保留；自定义时间请核对退房、机场和登机口三项目标。交通票仍需另买。';
+    return '18日午饭已改为酒店附近蹄花，成博默认60分钟，直通车目标改查12:00左右；20日改为16:00市区砂锅早晚饭，咖啡馆默认60分钟，17:15离店去机场。去程目标已变，三星堆交通确认已取消，须按实际车票核对；四处门票不变。已有自定义时间和备注保留，如与新路线冲突请编辑调整，或先导出备份再恢复初始计划。';
   }
   const upgradeMessage = upgradeState(state);
   if (upgradeMessage) startupMessage = upgradeMessage;
@@ -112,7 +113,7 @@
     const checkoutText = checkout ? `预计${hm(checkout.depart)}办完退房，最晚${hm(day.checkoutBy)}；${checkoutLate ? '请缩短回房休息或提前返回酒店。' : ''}` : '';
     const gate = result.stops.find(item => item.id === day.gateStop);
     const gateLate = gate && gate.arrival > day.gateBy;
-    const gateText = gate ? `；预计${hm(gate.arrival)}到登机口，规划目标${hm(day.gateBy)}，实际登机截止按航司通知${gateLate ? '，请缩短或放弃机场晚饭' : ''}。` : '';
+    const gateText = gate ? `；预计${hm(gate.arrival)}到登机口，规划目标${hm(day.gateBy)}，实际登机截止按航司通知${gateLate ? '，请提前结束市区晚饭并缩短其他停留' : ''}。` : '';
     return { late: late || checkoutLate || gateLate, text: checkoutText + (late ? `当前计划${hm(stop.arrival)}抵达机场，超过${hm(day.deadline)}目标，请缩短前面停留或提早出发。${day.deadlineLabel}。` : day.deadlineLabel) + gateText };
   }
   function renderDays() {
