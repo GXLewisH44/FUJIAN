@@ -60,8 +60,9 @@
     if (incoming.planRevision < 3) ['temple', 'water', 'rail'].forEach(id => { incoming.checks[id] = false; });
     if (incoming.planRevision < 4) DATA.bookings.filter(item => item.confirmed).forEach(item => { incoming.checks[item.id] = true; });
     if (incoming.planRevision < 7) incoming.checks['sxd-bus'] = false;
+    if (incoming.planRevision < 8) { incoming.checks['djy-bus'] = false; incoming.checks.rail = false; }
     incoming.planRevision = DATA.revision;
-    return '18日午饭已改为酒店附近蹄花，成博默认60分钟，直通车目标改查12:00左右；20日改为16:00市区砂锅早晚饭，咖啡馆默认60分钟，17:15离店去机场。去程目标已变，三星堆交通确认已取消，须按实际车票核对；四处门票不变。已有自定义时间和备注保留，如与新路线冲突请编辑调整，或先导出备份再恢复初始计划。';
+    return '19日去程已改武侯祠直通车，旧的犀浦换乘与去程城际两站已替换；目标12:00集合、12:30发车、14:20入园，最终按车票核对。回程仍是离堆公园至犀浦城际＋地铁。都江堰交通两项需重新确认，门票与其他编辑保留；旧去程两站的自定义编辑不沿用到大巴。';
   }
   const upgradeMessage = upgradeState(state);
   if (upgradeMessage) startupMessage = upgradeMessage;
@@ -169,7 +170,7 @@
     const night19 = second.stops.filter(stop => stop.id === 'bridge19' && !stop.skip);
     const range = stops => stops.length ? `${hm(stops[0].begin)}—${hm(stops.at(-1).depart)}` : '已全部跳过';
     const firstText = night18.skip ? '已跳过春熙路夜游，直接回酒店。' : '春熙路步行街、IFS与太古里在同一片区，返程直通车下来吃饭后步行串联，不用先回酒店再折返。';
-    const secondText = night19.length ? '这次更推荐顺路留下看南桥、天府源廊桥的蓝色江面光影，特色比再赶回市区逛商业街更鲜明。这里是本次行程取舍，景观喜好因人而异；若偏爱金色古桥，安顺廊桥同样值得作为18日晚的替代路线，不必全都走满。' : '已跳过南桥夜景，可以提前返成都；按已经购买的返程车次调整候车时间。';
+    const secondText = night19.length ? '武侯祠直通车到都江堰后，顺路留下看南桥、天府源廊桥的江面光影，回程仍按已购城际车票衔接；不默认夜间有回武侯祠的大巴。若偏爱金色古桥，安顺廊桥也可作为18日晚替代路线。' : '已跳过南桥夜景，可以提前返成都；按已经购买的返程车次调整候车时间。';
     target.innerHTML = `<article class="night-card"><span class="small-label">12月18日 · 春熙路片区</span><h3>老街的热闹，太古里的灯。</h3><strong>${range(night18.skip ? [] : [night18])}</strong><p>${esc(firstText)}</p><a href="#d18">在时间表里调整这一晚</a></article><article class="night-card"><span class="small-label">12月19日 · 都江堰南桥</span><h3>晚饭后，留给一江蓝。</h3><strong>${range(night19)}</strong><p>${esc(secondText)}亮灯时间以当天为准，按已购车票至少提前45分钟离开江边；返城后不再追市区夜景。</p><a href="#d19">查看半日景区与夜游衔接</a></article>`;
   }
   function renderWeather() {
@@ -183,9 +184,9 @@
     $('check-count').textContent = `${DATA.bookings.filter(item => state.checks[item.id]).length} / ${DATA.bookings.length} 项已确认`;
   }
   function renderBudget() {
-    const low = 1328 + 130 + 180 + DATA.foodBudget.low + 40 + 30;
-    const high = 1328 + 130 + 240 + DATA.foodBudget.high + 70 + 60;
-    const rows = [['已订火车＋飞机', '793元'], ['已订酒店两晚 · 含早餐', '463元'], ['三星堆普通票 · 实付已确认', '72元'], ['都江堰成人票 · 已出票，实付待补充', '按80元估算'], ['武侯祠成人票 · 已出票，实付待补充', '按50元估算'], ['成都博物馆常设展 · 已预约', '免费'], ['当地交通，含夜游及景内车余量', '180—240元'], ['六顿正餐、茶饮与小吃余量', `${DATA.foodBudget.low}—${DATA.foodBudget.high}元`], ['为你钟情咖啡、甜点 · 单独计', '40—70元'], ['讲解等弹性预算', '30—60元']];
+    const low = 1328 + 130 + DATA.localTransportBudget.low + DATA.foodBudget.low + 40 + 30;
+    const high = 1328 + 130 + DATA.localTransportBudget.high + DATA.foodBudget.high + 70 + 60;
+    const rows = [['已订火车＋飞机', '793元'], ['已订酒店两晚 · 含早餐', '463元'], ['三星堆普通票 · 实付已确认', '72元'], ['都江堰成人票 · 已出票，实付待补充', '按80元估算'], ['武侯祠成人票 · 已出票，实付待补充', '按50元估算'], ['成都博物馆常设展 · 已预约', '免费'], ['当地交通，含武侯祠大巴、夜游及景内车余量', `${DATA.localTransportBudget.low}—${DATA.localTransportBudget.high}元`], ['六顿正餐、茶饮与小吃余量', `${DATA.foodBudget.low}—${DATA.foodBudget.high}元`], ['为你钟情咖啡、甜点 · 单独计', '40—70元'], ['讲解等弹性预算', '30—60元']];
     $('budget-content').innerHTML = `<div class="budget-box"><div class="budget-total"><span>一人全程预算 · 已含已订交通、酒店与门票</span><strong>¥${low.toLocaleString()}—${high.toLocaleString()}</strong><p>已知实付1328元（含三星堆72元）。<br>都江堰、武侯祠已出票，但截图未显示实付，暂按成人原价合计130元估算；总预算不等于待付款。</p></div><div class="budget-rows">${rows.map(row => `<div class="budget-row"><span>${row[0]}</span><strong>${row[1]}</strong></div>`).join('')}</div></div>`;
   }
   function render() { renderWeather(); renderDays(); renderTransport(); renderBookings(); renderBudget(); $('source-list').innerHTML = DATA.sources.map(item => `<li><a href="${item[1]}" target="_blank" rel="noopener noreferrer">${item[0]}</a></li>`).join(''); }
